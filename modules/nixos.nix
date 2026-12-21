@@ -15,21 +15,34 @@ let
   hasHomeManager = options ? home-manager && options.home-manager ? sharedModules;
   hasSplice = options ? splice && options.splice ? vars;
 
-  forwardAttrs = attrs: lib.mapAttrs (_: lib.mkDefault) attrs;
+  # Priority 1100 sits between `lib.mkDefault` (1000) and `lib.mkOptionDefault` (1500),
+  # so NixOS-forwarded values beat shared option defaults while yielding cleanly to
+  # both `lib.mkDefault` and normal definitions in Hjem/Home Manager.
+  mkForward = lib.mkOverride 1100;
+  forwardNonNull = attrs: lib.mapAttrs (_: mkForward) (lib.filterAttrs (_: v: v != null) attrs);
 
   forwardedChordModule = {
     chord = {
-      enable = lib.mkDefault cfg.enable;
-    }
-    // lib.optionalAttrs cfg.enable {
-      autoEnable = lib.mkDefault cfg.autoEnable;
-      modKey = lib.mkDefault cfg.modKey;
-      editor = forwardAttrs cfg.editor;
-      terminal = forwardAttrs cfg.terminal;
-      wm = (forwardAttrs (builtins.removeAttrs cfg.wm [ "exec" ])) // {
-        exec = lib.mkDefault cfg.wm.exec;
+      enable = mkForward cfg.enable;
+      autoEnable = mkForward cfg.autoEnable;
+      modKey = mkForward cfg.modKey;
+      editor = forwardNonNull cfg.editor;
+      terminal = forwardNonNull cfg.terminal;
+      wm = (forwardNonNull (builtins.removeAttrs cfg.wm [ "exec" ])) // {
+        exec = lib.mkBefore cfg.wm.exec;
       };
-      customTargets = forwardAttrs cfg.customTargets;
+      customTargets = lib.mapAttrs (
+        _: t:
+        lib.mapAttrs (_: mkForward) {
+          inherit (t)
+            enable
+            xdgConfigFile
+            homeFile
+            mutable
+            render
+            ;
+        }
+      ) cfg.customTargets;
     };
   };
 in
@@ -59,7 +72,9 @@ in
 
   config = lib.mkMerge [
     (lib.optionalAttrs hasSplice {
-      splice.vars.chord = lib.mkIf (cfg.enable && cfg.targets.splice.enable) (lib.mkDefault cfg.vars);
+      splice.vars.chord = lib.mkIf (cfg.enable && cfg.targets.splice.enable) (
+        lib.mapAttrs (_: lib.mkDefault) cfg.vars
+      );
     })
 
     (lib.optionalAttrs hasHjem {

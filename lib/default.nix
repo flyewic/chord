@@ -1,4 +1,4 @@
-{ lib, spliceLib }:
+{ lib }:
 let
   chords = import ./chords.nix { inherit lib; };
   targets = import ./targets.nix { inherit lib chords; };

@@ -2,7 +2,7 @@
 
 Declarative, cross-app keymaps for NixOS, [Hjem](https://github.com/feel-co/hjem) (+ [hjem-rum](https://github.com/snugnug/hjem-rum)), and [Home Manager](https://github.com/nix-community/home-manager), with native [`nix-splice`](https://github.com/flyewic/nix-splice) integration.
 
-Write your shared muscle-memory bindings once in canonical chord syntax (`"ctrl+up"`, `"alt+a"`, `"mod+return"`, `"audio_up"`) and project them into editors, terminals, and Wayland compositors.
+Write your shared muscle-memory bindings once in canonical chord syntax (`"ctrl+up"`, `"alt+a"`, `"mod+return"`, `"audio_up"`) and project them into editors, terminals, multiplexers, and Wayland compositors.
 
 ## Quick Start
 
@@ -46,20 +46,20 @@ inputs.chord = {
 }
 ```
 
-## Targets
+## Built-in Targets
 
-- **Editors**: `zed` (`rum.programs.zed.keymap` / `programs.zed-editor.userKeymaps`), `vscode` (`keybindings.json`), `neovim` (`chord.lib.targets.mkNeovimLua`)
-- **Terminals**: `ghostty` (`settings.keybind`), `herdr` (`herdr-app/keys.json`)
-- **Compositors**: `umbriel` (`umbriel/chord.toml`), plus `niri` (`niriBinds`) and `hyprland` (`hyprlandLuaBinds`) via `splice.vars.chord`
+- **Editors**: `zed`, `helix`, `vscode`, `neovim` (`chord.lib.targets.mkNeovimLua` / `splice.vars.chord.neovimLua`)
+- **Terminals & Multiplexers**: `ghostty`, `kitty`, `alacritty`, `foot`, `herdr`, `zellij`
+- **Compositors**: `umbriel` (`umbriel/chord.toml`), `niri` (`splice.vars.chord.niriBinds`), `hyprland` (native `.conf` + `hyprlua`), `river` (`river/chord.sh` + `riverBinds`), `sway` (`swayBinds` + HM `extraConfig`)
 
 ## Custom App Targets
 
 Wire any unsupported app in a few lines with `chord.customTargets`, `chord.lib.mkFormatter`, and `chord.lib.expandActions`:
 
 ```nix
-chord.customTargets.helix = {
-  xdgConfigFile = "helix/chord.toml";
-  render = { editor, modKey, lib, chordLib, ... }:
+chord.customTargets.myapp = {
+  xdgConfigFile = "myapp/chord.toml";
+  render = { editor, modKey, lib, pkgs, chordLib, ... }:
     let
       fmt = chordLib.mkFormatter {
         sep = "-";
@@ -74,7 +74,7 @@ chord.customTargets.helix = {
         };
       };
     in
-    "[keys.normal]\n" + lib.concatMapStringsSep "\n" (e: ''"${e.key}" = "${e.spec}"'') entries + "\n";
+    "[keys]\n" + lib.concatMapStringsSep "\n" (e: ''"${e.key}" = "${e.spec}"'') entries + "\n";
 };
 ```
 

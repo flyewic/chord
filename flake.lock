@@ -1,25 +1,5 @@
 {
   "nodes": {
-    "nix-splice": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797718375,
-        "narHash": "sha256-H+SiBh6UuDDCo2o3SZ/HDoraYFgdnXW3HwSFvsEdJ7s=",
-        "owner": "flyewic",
-        "repo": "nix-splice",
-        "rev": "2273861a0dfe84d1cb24c1928bafd4bf106c37b7",
-        "type": "github"
-      },
-      "original": {
-        "owner": "flyewic",
-        "repo": "nix-splice",
-        "type": "github"
-      }
-    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1797460341,
@@ -38,7 +18,6 @@
     },
     "root": {
       "inputs": {
-        "nix-splice": "nix-splice",
         "nixpkgs": "nixpkgs"
       }
     }

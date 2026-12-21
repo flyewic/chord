@@ -11,35 +11,66 @@ let
   cfg = config.chord;
   json = pkgs.formats.json { };
 
-  hasRumZed = options ? rum && options.rum ? programs && options.rum.programs ? zed;
-  rumZedEnabled = hasRumZed && config.rum.programs.zed.enable;
+  hasRumProg =
+    name:
+    options ? rum
+    && options.rum ? programs
+    && options.rum.programs ? ${name}
+    && options.rum.programs.${name} ? enable;
 
-  hasRumGhostty = options ? rum && options.rum ? programs && options.rum.programs ? ghostty;
-  rumGhosttyEnabled = hasRumGhostty && config.rum.programs.ghostty.enable;
-
+  rumEnabled = name: hasRumProg name && config.rum.programs.${name}.enable;
   hasSplice = options ? splice && options.splice ? vars;
 
   zedKeymap = chordLib.targets.mkZedKeymap {
     inherit (cfg) editor modKey;
-    extraBindings = cfg.targets.zed.extraBindings;
+    inherit (cfg.targets.zed) extraBindings;
   };
 
-  ghosttyKeybinds = chordLib.targets.mkGhosttyKeybinds {
-    inherit (cfg) terminal modKey;
-    extraBindings = cfg.targets.ghostty.extraBindings;
+  helixKeys = chordLib.targets.mkHelixKeys {
+    inherit (cfg) editor modKey;
+    inherit (cfg.targets.helix) extraNormal;
   };
 
   vscodeKeybindings = chordLib.targets.mkVscodeKeybindings {
     inherit (cfg) editor modKey;
-    extraBindings = cfg.targets.vscode.extraBindings;
+    inherit (cfg.targets.vscode) extraBindings;
+  };
+
+  ghosttyKeybinds = chordLib.targets.mkGhosttyKeybinds {
+    inherit (cfg) terminal modKey;
+    inherit (cfg.targets.ghostty) extraBindings;
+  };
+
+  kittyMaps = chordLib.targets.mkKittyMapList {
+    inherit (cfg) terminal modKey;
+    inherit (cfg.targets.kitty) extraBindings;
+  };
+
+  alacrittyKeybinds = chordLib.targets.mkAlacrittyKeybinds {
+    inherit (cfg) terminal modKey;
+    inherit (cfg.targets.alacritty) extraBindings;
+  };
+
+  footKeybinds = chordLib.targets.mkFootKeybinds {
+    inherit (cfg) terminal modKey;
+    inherit (cfg.targets.foot) extraBindings;
   };
 
   herdrKeys = chordLib.targets.mkHerdrKeys {
     inherit (cfg) terminal modKey;
     inherit (cfg.targets.herdr) extraGlobal extraTerminal;
   };
+  herdrNonEmpty = herdrKeys.global != { } || herdrKeys.terminal != { };
+
+  zellijKdl = chordLib.targets.mkZellijKdl {
+    inherit (cfg) terminal modKey;
+  };
 
   umbrielToml = chordLib.targets.mkUmbrielKeybinds {
+    inherit (cfg) wm modKey;
+  };
+
+  riverSh = chordLib.targets.mkRiverctlBinds {
     inherit (cfg) wm modKey;
   };
 
@@ -52,7 +83,7 @@ let
         wm
         modKey
         ;
-      inherit lib chordLib;
+      inherit lib pkgs chordLib;
     };
 
   enabledCustom = lib.filterAttrs (_: t: t.enable) cfg.customTargets;
@@ -91,7 +122,7 @@ in
     zed = {
       enable = lib.mkOption {
         type = lib.types.bool;
-        default = cfg.autoEnable && rumZedEnabled;
+        default = cfg.autoEnable && rumEnabled "zed";
         description = "Project `chord.editor` into `rum.programs.zed.keymap`.";
       };
       extraBindings = lib.mkOption {
@@ -101,16 +132,16 @@ in
       };
     };
 
-    ghostty = {
+    helix = {
       enable = lib.mkOption {
         type = lib.types.bool;
-        default = cfg.autoEnable && rumGhosttyEnabled;
-        description = "Project `chord.terminal` into `rum.programs.ghostty.settings.keybind`.";
+        default = cfg.autoEnable && rumEnabled "helix";
+        description = "Project `chord.editor` into `rum.programs.helix.settings.keys`.";
       };
-      extraBindings = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [ ];
-        description = "Additional native Ghostty keybind strings.";
+      extraNormal = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        default = { };
+        description = "Additional Helix normal-mode bindings.";
       };
     };
 
@@ -120,6 +151,58 @@ in
         type = lib.types.listOf lib.types.anything;
         default = [ ];
         description = "Additional native VS Code keybinding entries.";
+      };
+    };
+
+    ghostty = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = cfg.autoEnable && rumEnabled "ghostty";
+        description = "Project `chord.terminal` into `rum.programs.ghostty.settings.keybind`.";
+      };
+      extraBindings = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "Additional native Ghostty keybind strings.";
+      };
+    };
+
+    kitty = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = cfg.autoEnable && rumEnabled "kitty";
+        description = "Project `chord.terminal` into `rum.programs.kitty.settings.map`.";
+      };
+      extraBindings = lib.mkOption {
+        type = lib.types.attrsOf lib.types.str;
+        default = { };
+        description = "Additional Kitty `chord = action` bindings.";
+      };
+    };
+
+    alacritty = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = cfg.autoEnable && rumEnabled "alacritty";
+        description = "Project `chord.terminal` into `rum.programs.alacritty.settings.keyboard.bindings`.";
+      };
+      extraBindings = lib.mkOption {
+        type = lib.types.listOf lib.types.anything;
+        default = [ ];
+        description = "Additional Alacritty keyboard binding tables.";
+      };
+    };
+
+    foot = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = cfg.autoEnable && rumEnabled "foot";
+        description = "Project `chord.terminal` into `rum.programs.foot.settings.key-bindings`.";
+      };
+      extraBindings = lib.mkOption {
+        type = lib.types.attrsOf lib.types.str;
+        default = { };
+        description = "Additional Foot `action = chord` bindings.";
       };
     };
 
@@ -137,8 +220,16 @@ in
       };
     };
 
+    zellij = {
+      enable = lib.mkEnableOption "projecting `chord.terminal` into `$XDG_CONFIG_HOME/zellij/chord.kdl`";
+    };
+
     umbriel = {
       enable = lib.mkEnableOption "projecting `chord.wm` into `$XDG_CONFIG_HOME/umbriel/chord.toml`";
+    };
+
+    river = {
+      enable = lib.mkEnableOption "projecting `chord.wm` into `$XDG_CONFIG_HOME/river/chord.sh`";
     };
 
     splice.enable = lib.mkOption {
@@ -149,36 +240,68 @@ in
   };
 
   config = lib.mkMerge [
-    (lib.optionalAttrs hasRumZed {
-      rum.programs.zed.keymap = lib.mkIf (
-        cfg.enable && cfg.targets.zed.enable && zedKeymap != [ ]
-      ) zedKeymap;
+    (lib.optionalAttrs (hasRumProg "zed") {
+      rum.programs.zed.keymap = lib.mkIf (cfg.enable && cfg.targets.zed.enable && zedKeymap != [ ]) (
+        lib.mkBefore zedKeymap
+      );
     })
 
-    (lib.optionalAttrs hasRumGhostty {
+    (lib.optionalAttrs (hasRumProg "helix") {
+      rum.programs.helix.settings.keys = lib.mkIf (
+        cfg.enable && cfg.targets.helix.enable && helixKeys != { }
+      ) (lib.mapAttrs (_: lib.mapAttrs (_: lib.mkDefault)) helixKeys);
+    })
+
+    (lib.optionalAttrs (hasRumProg "ghostty") {
       rum.programs.ghostty.settings.keybind = lib.mkIf (
         cfg.enable && cfg.targets.ghostty.enable && ghosttyKeybinds != [ ]
-      ) ghosttyKeybinds;
+      ) (lib.mkBefore ghosttyKeybinds);
+    })
+
+    (lib.optionalAttrs (hasRumProg "kitty") {
+      rum.programs.kitty.settings.map = lib.mkIf (
+        cfg.enable && cfg.targets.kitty.enable && kittyMaps != [ ]
+      ) (lib.mkBefore kittyMaps);
+    })
+
+    (lib.optionalAttrs (hasRumProg "alacritty") {
+      rum.programs.alacritty.settings.keyboard.bindings = lib.mkIf (
+        cfg.enable && cfg.targets.alacritty.enable && alacrittyKeybinds != [ ]
+      ) (lib.mkBefore alacrittyKeybinds);
+    })
+
+    (lib.optionalAttrs (hasRumProg "foot") {
+      rum.programs.foot.settings.key-bindings = lib.mkIf (
+        cfg.enable && cfg.targets.foot.enable && footKeybinds != { }
+      ) (lib.mapAttrs (_: lib.mkDefault) footKeybinds);
     })
 
     (lib.mkIf (cfg.enable && cfg.targets.vscode.enable && vscodeKeybindings != [ ]) {
-      xdg.config.files."Code/User/keybindings.json" = {
+      xdg.config.files."Code/User/keybindings.json" = lib.mkDefault {
         type = "copy";
         permissions = "0644";
         source = json.generate "vscode-keybindings.json" vscodeKeybindings;
       };
     })
 
-    (lib.mkIf (cfg.enable && cfg.targets.herdr.enable) {
-      xdg.config.files."herdr-app/keys.json" = {
+    (lib.mkIf (cfg.enable && cfg.targets.herdr.enable && herdrNonEmpty) {
+      xdg.config.files."herdr-app/keys.json" = lib.mkDefault {
         type = "copy";
         permissions = "0644";
         source = json.generate "herdr-keys.json" herdrKeys;
       };
     })
 
+    (lib.mkIf (cfg.enable && cfg.targets.zellij.enable && zellijKdl != "") {
+      xdg.config.files."zellij/chord.kdl".text = lib.mkDefault zellijKdl;
+    })
+
     (lib.mkIf (cfg.enable && cfg.targets.umbriel.enable && umbrielToml != "") {
-      xdg.config.files."umbriel/chord.toml".text = umbrielToml;
+      xdg.config.files."umbriel/chord.toml".text = lib.mkDefault umbrielToml;
+    })
+
+    (lib.mkIf (cfg.enable && cfg.targets.river.enable && riverSh != "") {
+      xdg.config.files."river/chord.sh".text = lib.mkDefault (riverSh + "\n");
     })
 
     (lib.mkIf (cfg.enable && customXdgFiles != { }) {
@@ -190,7 +313,9 @@ in
     })
 
     (lib.optionalAttrs hasSplice {
-      splice.vars.chord = lib.mkIf (cfg.enable && cfg.targets.splice.enable) (lib.mkDefault cfg.vars);
+      splice.vars.chord = lib.mkIf (cfg.enable && cfg.targets.splice.enable) (
+        lib.mapAttrs (_: lib.mkDefault) cfg.vars
+      );
     })
   ];
 }

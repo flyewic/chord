@@ -3,22 +3,16 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nix-splice = {
-      url = "github:flyewic/nix-splice";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs =
     {
       self,
       nixpkgs,
-      nix-splice,
     }:
     let
       inherit (nixpkgs) lib;
-      spliceLib = nix-splice.lib;
-      chordLib = import ./lib { inherit lib spliceLib; };
+      chordLib = import ./lib { inherit lib; };
       homeManagerModule = import ./modules/home-manager.nix { inherit chordLib; };
 
       systems = [
