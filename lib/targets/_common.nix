@@ -1,7 +1,7 @@
 # Shared helpers for chord target generators.
 { lib, chords }:
 let
-  inherit (chords) normalizeChords formatChord;
+  inherit (chords) normalizeChords;
 
   # Quote an argument only when it is empty or contains whitespace/shell metacharacters.
   escapeArg =
@@ -46,35 +46,23 @@ let
   # (`{ actionName = targetSpec; }`) into a list of `{ key, spec, action }`.
   expandActions =
     {
-      format ? null,
-      formatter ? null,
-      modKey ? "super",
+      formatter,
       actions,
       table,
     }:
-    let
-      fmt =
-        if formatter != null then
-          formatter
-        else if format != null then
-          formatChord { inherit format modKey; }
-        else
-          throw "chord: expandActions requires either 'format' or 'formatter'";
-    in
     lib.concatLists (
       lib.mapAttrsToList (
         actionName: chordVal:
         if table ? ${actionName} then
           map (c: {
             action = actionName;
-            key = fmt c;
+            key = formatter c;
             spec = table.${actionName};
           }) (normalizeChords chordVal)
         else
           [ ]
       ) actions
     );
-
 in
 {
   inherit

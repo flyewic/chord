@@ -1,6 +1,51 @@
-{ lib, common }:
+{
+  lib,
+  chords,
+  common,
+}:
 let
+  inherit (chords) mkFormatter;
+  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
   inherit (common) assertUniqueKeys expandActions;
+
+  format = mkFormatter {
+    name = "neovim";
+    modMap = {
+      super = "D";
+      ctrl = "C";
+      alt = "A";
+      shift = "S";
+    };
+    upperFn = true;
+    strictSpecialKeys = true;
+    keyMap = literalPunctuationKeys // {
+      return = "CR";
+      enter = "CR";
+      space = "Space";
+      tab = "Tab";
+      escape = "Esc";
+      backspace = "BS";
+      delete = "Del";
+      up = "Up";
+      down = "Down";
+      left = "Left";
+      right = "Right";
+      pageup = "PageUp";
+      pagedown = "PageDown";
+      home = "Home";
+      end = "End";
+    };
+    join =
+      {
+        mods,
+        key,
+        c,
+      }:
+      if mods == [ ] && (chords.isAlphaNum c.key || builtins.stringLength key == 1) then
+        key
+      else
+        "<${lib.concatStringsSep "-" (mods ++ [ key ])}>";
+  };
   neovimTable = {
     paragraphUp = {
       modes = [
@@ -104,8 +149,7 @@ let
     }:
     let
       entries = expandActions {
-        format = "neovim";
-        inherit modKey;
+        formatter = format { inherit modKey; };
         actions = editor;
         table = neovimTable;
       };
@@ -128,6 +172,7 @@ let
 in
 {
   inherit
+    format
     mkNeovimLua
     ;
 }

@@ -1,6 +1,43 @@
-{ lib, common }:
+{
+  lib,
+  chords,
+  common,
+}:
 let
+  inherit (chords) mkFormatter;
+  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
   inherit (common) assertUniqueKeys expandActions;
+
+  format = mkFormatter {
+    name = "helix";
+    sep = "-";
+    modMap = {
+      super = "C";
+      ctrl = "C";
+      alt = "A";
+      shift = "S";
+    };
+    upperFn = true;
+    strictSpecialKeys = true;
+    keyMap = literalPunctuationKeys // {
+      return = "ret";
+      enter = "ret";
+      space = "space";
+      tab = "tab";
+      escape = "esc";
+      backspace = "backspace";
+      delete = "del";
+      up = "up";
+      down = "down";
+      left = "left";
+      right = "right";
+      pageup = "pageup";
+      pagedown = "pagedown";
+      home = "home";
+      end = "end";
+      minus = "minus";
+    };
+  };
   helixTable = {
     paragraphUp = "goto_prev_paragraph";
     paragraphDown = "goto_next_paragraph";
@@ -33,8 +70,7 @@ let
     }:
     let
       entries = assertUniqueKeys "helix" (expandActions {
-        format = "helix";
-        inherit modKey;
+        formatter = format { inherit modKey; };
         actions = editor;
         table = helixTable;
       });
@@ -45,6 +81,7 @@ let
 in
 {
   inherit
+    format
     mkHelixKeys
     ;
 }

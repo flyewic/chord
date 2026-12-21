@@ -4,8 +4,39 @@
   common,
 }:
 let
-  inherit (chords) normalizeChords formatChord;
+  inherit (chords) normalizeChords mkFormatter;
+  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
   inherit (common) assertUniqueBy assertUniqueKeys expandActions;
+
+  format = mkFormatter {
+    name = "zellij";
+    sep = " ";
+    modMap = {
+      super = "Super";
+      ctrl = "Ctrl";
+      alt = "Alt";
+      shift = "Shift";
+    };
+    upperFn = true;
+    strictSpecialKeys = true;
+    keyMap = literalPunctuationKeys // {
+      return = "Enter";
+      enter = "Enter";
+      space = "Space";
+      tab = "Tab";
+      escape = "Esc";
+      backspace = "Backspace";
+      delete = "Delete";
+      up = "Up";
+      down = "Down";
+      left = "Left";
+      right = "Right";
+      pageup = "PageUp";
+      pagedown = "PageDown";
+      home = "Home";
+      end = "End";
+    };
+  };
   zellijTable = {
     splitRight = ''NewPane "Right";'';
     splitDown = ''NewPane "Down";'';
@@ -29,8 +60,7 @@ let
     }:
     let
       entries = assertUniqueKeys "zellij" (expandActions {
-        format = "zellij";
-        inherit modKey;
+        formatter = format { inherit modKey; };
         actions = terminal;
         table = zellijTable;
       });
@@ -50,6 +80,7 @@ let
 in
 {
   inherit
+    format
     mkZellijKdl
     ;
 }

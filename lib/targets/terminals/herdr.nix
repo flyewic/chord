@@ -4,8 +4,33 @@
   common,
 }:
 let
-  inherit (chords) normalizeChords formatChord;
+  inherit (chords) normalizeChords mkFormatter;
+  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
   inherit (common) assertUniqueBy assertUniqueKeys expandActions;
+
+  format = mkFormatter {
+    name = "herdr";
+    sep = "-";
+    strictSpecialKeys = true;
+    keyMap = literalPunctuationKeys // {
+      return = "enter";
+      enter = "enter";
+      space = "space";
+      tab = "tab";
+      escape = "escape";
+      backspace = "backspace";
+      delete = "delete";
+      up = "up";
+      down = "down";
+      left = "left";
+      right = "right";
+      pageup = "pageup";
+      pagedown = "pagedown";
+      home = "home";
+      end = "end";
+      print = "print";
+    };
+  };
   herdrGlobalTable = {
     splitRight = "pane.split:right";
     splitDown = "pane.split:down";
@@ -42,24 +67,16 @@ let
     }:
     let
       globalEntries = assertUniqueKeys "herdr (global)" (expandActions {
-        format = "herdr";
-        inherit modKey;
+        formatter = format { inherit modKey; };
         actions = terminal;
         table = herdrGlobalTable;
       });
       termEntries = assertUniqueKeys "herdr (terminal)" (expandActions {
-        format = "herdr";
-        inherit modKey;
+        formatter = format { inherit modKey; };
         actions = terminal;
         table = herdrTerminalTable;
       });
-      formatExtra = lib.mapAttrs' (
-        k: v:
-        lib.nameValuePair (formatChord {
-          format = "herdr";
-          inherit modKey;
-        } k) v
-      );
+      formatExtra = lib.mapAttrs' (k: v: lib.nameValuePair (format { inherit modKey; } k) v);
     in
     {
       global =
@@ -73,6 +90,7 @@ let
 in
 {
   inherit
+    format
     mkHerdrKeys
     ;
 }

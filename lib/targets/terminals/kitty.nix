@@ -4,8 +4,36 @@
   common,
 }:
 let
-  inherit (chords) normalizeChords formatChord;
+  inherit (chords) normalizeChords mkFormatter;
+  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
   inherit (common) assertUniqueBy assertUniqueKeys expandActions;
+
+  format = mkFormatter {
+    name = "kitty";
+    sep = "+";
+    strictSpecialKeys = true;
+    keyMap = literalPunctuationKeys // {
+      return = "enter";
+      enter = "enter";
+      space = "space";
+      tab = "tab";
+      escape = "escape";
+      backspace = "backspace";
+      delete = "delete";
+      up = "up";
+      down = "down";
+      left = "left";
+      right = "right";
+      pageup = "page_up";
+      pagedown = "page_down";
+      home = "home";
+      end = "end";
+      minus = "minus";
+      equal = "equal";
+      plus = "plus";
+      print = "print_screen";
+    };
+  };
   kittyTable = {
     copy = "copy_to_clipboard";
     paste = "paste_from_clipboard";
@@ -43,8 +71,7 @@ let
     }:
     let
       entries = assertUniqueKeys "kitty" (expandActions {
-        format = "kitty";
-        inherit modKey;
+        formatter = format { inherit modKey; };
         actions = terminal;
         table = kittyTable;
       });
@@ -56,6 +83,7 @@ let
 in
 {
   inherit
+    format
     mkKittyKeybinds
     mkKittyMapList
     ;

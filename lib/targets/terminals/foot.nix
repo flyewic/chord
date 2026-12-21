@@ -4,8 +4,53 @@
   common,
 }:
 let
-  inherit (chords) normalizeChords formatChord;
+  inherit (chords) normalizeChords mkFormatter;
+  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
   inherit (common) assertUniqueBy assertUniqueKeys expandActions;
+
+  format = mkFormatter {
+    name = "foot";
+    sep = "+";
+    modMap = {
+      super = "Mod4";
+      ctrl = "Control";
+      alt = "Mod1";
+      shift = "Shift";
+    };
+    upperFn = true;
+    strictSpecialKeys = true;
+    keyMap = {
+      return = "Return";
+      enter = "Return";
+      space = "space";
+      tab = "Tab";
+      escape = "Escape";
+      backspace = "BackSpace";
+      delete = "Delete";
+      up = "Up";
+      down = "Down";
+      left = "Left";
+      right = "Right";
+      pageup = "Page_Up";
+      pagedown = "Page_Down";
+      home = "Home";
+      end = "End";
+      comma = "comma";
+      period = "period";
+      slash = "slash";
+      question = "question";
+      backslash = "backslash";
+      semicolon = "semicolon";
+      apostrophe = "apostrophe";
+      grave = "grave";
+      minus = "minus";
+      equal = "equal";
+      plus = "plus";
+      bracketleft = "bracketleft";
+      bracketright = "bracketright";
+      print = "Print";
+    };
+  };
   footTable = {
     copy = "clipboard-copy";
     paste = "clipboard-paste";
@@ -27,8 +72,7 @@ let
     let
       # Foot INI maps `<action> = <chord1> <chord2>`, and rejects duplicate chords across actions.
       _ = assertUniqueKeys "foot" (expandActions {
-        format = "foot";
-        inherit modKey;
+        formatter = format { inherit modKey; };
         actions = terminal;
         table = footTable;
       });
@@ -38,10 +82,7 @@ let
             actionName: footAction:
             let
               chordsList = normalizeChords (terminal.${actionName} or null);
-              formatted = map (formatChord {
-                format = "foot";
-                inherit modKey;
-              }) chordsList;
+              formatted = map (format { inherit modKey; }) chordsList;
             in
             lib.nameValuePair footAction (lib.concatStringsSep " " formatted)
           ) footTable
@@ -53,6 +94,7 @@ let
 in
 {
   inherit
+    format
     mkFootKeybinds
     ;
 }

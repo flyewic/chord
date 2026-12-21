@@ -4,7 +4,8 @@
   common,
 }:
 let
-  inherit (chords) normalizeChords formatChord;
+  inherit (chords) normalizeChords mkFormatter;
+  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
   inherit (common)
     formatCmd
     assertUniqueBy
@@ -12,6 +13,51 @@ let
     resolveModPrefix
     expandActions
     ;
+
+  format = mkFormatter {
+    name = "hyprland";
+    sep = " + ";
+    modMap = {
+      super = "SUPER";
+      ctrl = "CTRL";
+      alt = "ALT";
+      shift = "SHIFT";
+    };
+    upperAlpha = true;
+    upperFn = true;
+    strictSpecialKeys = true;
+    keyMap = xkbMediaKeys // {
+      return = "RETURN";
+      enter = "RETURN";
+      space = "SPACE";
+      tab = "TAB";
+      escape = "ESCAPE";
+      backspace = "BACKSPACE";
+      delete = "DELETE";
+      up = "UP";
+      down = "DOWN";
+      left = "LEFT";
+      right = "RIGHT";
+      pageup = "PAGE_UP";
+      pagedown = "PAGE_DOWN";
+      home = "HOME";
+      end = "END";
+      comma = "comma";
+      period = "period";
+      slash = "slash";
+      question = "question";
+      backslash = "backslash";
+      semicolon = "semicolon";
+      apostrophe = "apostrophe";
+      grave = "grave";
+      minus = "minus";
+      equal = "equal";
+      plus = "plus";
+      bracketleft = "bracketleft";
+      bracketright = "bracketright";
+      print = "PRINT";
+    };
+  };
   hyprlandLuaTable = {
     closeWindow = {
       expr = "hl.dsp.window.close()";
@@ -105,8 +151,7 @@ let
     }:
     let
       builtinEntries = expandActions {
-        format = "hyprland";
-        inherit modKey;
+        formatter = format { inherit modKey; };
         actions = builtins.removeAttrs wm [ "exec" ];
         table = hyprlandLuaTable;
       };
@@ -118,10 +163,7 @@ let
           in
           map (c: {
             action = "exec:${cmdStr}";
-            key = formatChord {
-              format = "hyprland";
-              inherit modKey;
-            } c;
+            key = format { inherit modKey; } c;
             spec = {
               expr = "hl.dsp.exec_cmd(${builtins.toJSON cmdStr})";
               locked = item.locked or false;
@@ -228,10 +270,7 @@ let
       toHyprParts =
         c:
         let
-          raw = formatChord {
-            format = "hyprland";
-            inherit modKey;
-          } c;
+          raw = format { inherit modKey; } c;
           parts = lib.splitString " + " raw;
           len = builtins.length parts;
         in
@@ -307,6 +346,7 @@ let
 in
 {
   inherit
+    format
     mkHyprlandLuaBinds
     mkHyprlandBinds
     ;

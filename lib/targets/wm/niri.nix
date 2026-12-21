@@ -4,7 +4,8 @@
   common,
 }:
 let
-  inherit (chords) normalizeChords formatChord;
+  inherit (chords) normalizeChords mkFormatter;
+  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
   inherit (common)
     formatCmd
     assertUniqueBy
@@ -12,6 +13,52 @@ let
     resolveModPrefix
     expandActions
     ;
+
+  format = mkFormatter {
+    name = "niri";
+    sep = "+";
+    modMap = {
+      mod = "Mod";
+      super = "Super";
+      ctrl = "Ctrl";
+      alt = "Alt";
+      shift = "Shift";
+    };
+    upperAlpha = true;
+    upperFn = true;
+    strictSpecialKeys = true;
+    keyMap = xkbMediaKeys // {
+      return = "Return";
+      enter = "Return";
+      space = "Space";
+      tab = "Tab";
+      escape = "Escape";
+      backspace = "BackSpace";
+      delete = "Delete";
+      up = "Up";
+      down = "Down";
+      left = "Left";
+      right = "Right";
+      pageup = "Page_Up";
+      pagedown = "Page_Down";
+      home = "Home";
+      end = "End";
+      comma = "Comma";
+      period = "Period";
+      slash = "Slash";
+      question = "Question";
+      backslash = "Backslash";
+      semicolon = "Semicolon";
+      apostrophe = "Apostrophe";
+      grave = "Grave";
+      minus = "Minus";
+      equal = "Equal";
+      plus = "Plus";
+      bracketleft = "BracketLeft";
+      bracketright = "BracketRight";
+      print = "Print";
+    };
+  };
   niriTable = {
     overview = {
       action = "toggle-overview;";
@@ -105,8 +152,7 @@ let
     }:
     let
       builtinEntries = expandActions {
-        format = "niri";
-        inherit modKey;
+        formatter = format { inherit modKey; };
         actions = builtins.removeAttrs wm [ "exec" ];
         table = niriTable;
       };
@@ -134,10 +180,7 @@ let
           else
             map (c: {
               action = "exec:${lib.concatStringsSep " " item.cmd}";
-              key = formatChord {
-                format = "niri";
-                inherit modKey;
-              } c;
+              key = format { inherit modKey; } c;
               spec = {
                 action = "spawn ${lib.concatMapStringsSep " " builtins.toJSON item.cmd};";
                 desc = item.desc or null;
@@ -166,6 +209,7 @@ let
 in
 {
   inherit
+    format
     mkNiriBinds
     ;
 }

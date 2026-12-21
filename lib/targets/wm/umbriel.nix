@@ -4,7 +4,8 @@
   common,
 }:
 let
-  inherit (chords) normalizeChords formatChord;
+  inherit (chords) normalizeChords mkFormatter;
+  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
   inherit (common)
     formatCmd
     assertUniqueBy
@@ -12,6 +13,52 @@ let
     resolveModPrefix
     expandActions
     ;
+
+  format = mkFormatter {
+    name = "umbriel";
+    sep = "+";
+    modMap = {
+      mod = "Mod";
+      super = "Super";
+      ctrl = "Ctrl";
+      alt = "Alt";
+      shift = "Shift";
+    };
+    upperAlpha = true;
+    upperFn = true;
+    strictSpecialKeys = true;
+    keyMap = xkbMediaKeys // {
+      return = "Return";
+      enter = "Return";
+      space = "Space";
+      tab = "Tab";
+      escape = "Escape";
+      backspace = "BackSpace";
+      delete = "Delete";
+      up = "Up";
+      down = "Down";
+      left = "Left";
+      right = "Right";
+      pageup = "Page_Up";
+      pagedown = "Page_Down";
+      home = "Home";
+      end = "End";
+      comma = "Comma";
+      period = "Period";
+      slash = "Slash";
+      question = "Question";
+      backslash = "Backslash";
+      semicolon = "Semicolon";
+      apostrophe = "Apostrophe";
+      grave = "Grave";
+      minus = "Minus";
+      equal = "Equal";
+      plus = "Plus";
+      bracketleft = "BracketLeft";
+      bracketright = "BracketRight";
+      print = "Print";
+    };
+  };
   umbrielTable = {
     overview = {
       action = "overview-toggle";
@@ -105,8 +152,7 @@ let
     }:
     let
       builtinEntries = expandActions {
-        format = "umbriel";
-        inherit modKey;
+        formatter = format { inherit modKey; };
         actions = builtins.removeAttrs wm [ "exec" ];
         table = umbrielTable;
       };
@@ -118,10 +164,7 @@ let
           in
           map (c: {
             action = "exec:${cmdStr}";
-            key = formatChord {
-              format = "umbriel";
-              inherit modKey;
-            } c;
+            key = format { inherit modKey; } c;
             spec = {
               action = "spawn ${cmdStr}";
               repeat = if item.repeat or false then null else false;
@@ -157,6 +200,7 @@ let
 in
 {
   inherit
+    format
     mkUmbrielKeybinds
     ;
 }

@@ -1,6 +1,36 @@
-{ lib, common }:
+{
+  lib,
+  chords,
+  common,
+}:
 let
+  inherit (chords) mkFormatter;
+  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
   inherit (common) assertUniqueKeys expandActions;
+
+  format = mkFormatter {
+    name = "zed";
+    sep = "-";
+    strictSpecialKeys = true;
+    keyMap = literalPunctuationKeys // {
+      return = "enter";
+      enter = "enter";
+      space = "space";
+      tab = "tab";
+      escape = "escape";
+      backspace = "backspace";
+      delete = "delete";
+      up = "up";
+      down = "down";
+      left = "left";
+      right = "right";
+      pageup = "pageup";
+      pagedown = "pagedown";
+      home = "home";
+      end = "end";
+      print = "print";
+    };
+  };
   zedEditorTable = {
     paragraphUp = "editor::MoveToStartOfParagraph";
     paragraphDown = "editor::MoveToEndOfParagraph";
@@ -47,14 +77,12 @@ let
           map (e: lib.nameValuePair e.key e.spec) (assertUniqueKeys "zed (${ctx})" entries)
         );
       wsEntries = expandActions {
-        format = "zed";
-        inherit modKey;
+        formatter = format { inherit modKey; };
         actions = editor;
         table = zedWorkspaceTable;
       };
       edEntries = expandActions {
-        format = "zed";
-        inherit modKey;
+        formatter = format { inherit modKey; };
         actions = editor;
         table = zedEditorTable;
       };
@@ -72,6 +100,7 @@ let
 in
 {
   inherit
+    format
     mkZedKeymap
     ;
 }

@@ -1,6 +1,42 @@
-{ lib, common }:
+{
+  lib,
+  chords,
+  common,
+}:
 let
+  inherit (chords) mkFormatter;
+  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
   inherit (common) assertUniqueKeys expandActions;
+
+  format = mkFormatter {
+    name = "vscode";
+    sep = "+";
+    modMap = {
+      super = "meta";
+      ctrl = "ctrl";
+      alt = "alt";
+      shift = "shift";
+    };
+    strictSpecialKeys = true;
+    keyMap = literalPunctuationKeys // {
+      return = "enter";
+      enter = "enter";
+      space = "space";
+      tab = "tab";
+      escape = "escape";
+      backspace = "backspace";
+      delete = "delete";
+      up = "up";
+      down = "down";
+      left = "left";
+      right = "right";
+      pageup = "pageup";
+      pagedown = "pagedown";
+      home = "home";
+      end = "end";
+      print = "printscreen";
+    };
+  };
   vscodeTable = {
     paragraphUp = {
       command = "cursorMove";
@@ -134,8 +170,7 @@ let
     }:
     let
       entries = expandActions {
-        format = "vscode";
-        inherit modKey;
+        formatter = format { inherit modKey; };
         actions = editor;
         table = vscodeTable;
       };
@@ -154,6 +189,7 @@ let
 in
 {
   inherit
+    format
     mkVscodeKeybindings
     ;
 }

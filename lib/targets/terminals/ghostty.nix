@@ -4,8 +4,46 @@
   common,
 }:
 let
-  inherit (chords) normalizeChords formatChord;
+  inherit (chords) normalizeChords mkFormatter;
+  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
   inherit (common) assertUniqueBy assertUniqueKeys expandActions;
+
+  format = mkFormatter {
+    name = "ghostty";
+    sep = "+";
+    strictSpecialKeys = true;
+    keyMap = {
+      return = "enter";
+      enter = "enter";
+      space = "space";
+      tab = "tab";
+      escape = "escape";
+      backspace = "backspace";
+      delete = "delete";
+      up = "up";
+      down = "down";
+      left = "left";
+      right = "right";
+      pageup = "page_up";
+      pagedown = "page_down";
+      home = "home";
+      end = "end";
+      comma = "comma";
+      period = "period";
+      slash = "slash";
+      question = "question";
+      backslash = "backslash";
+      semicolon = "semicolon";
+      apostrophe = "apostrophe";
+      grave = "grave_accent";
+      minus = "minus";
+      equal = "equal";
+      plus = "plus";
+      bracketleft = "bracket_left";
+      bracketright = "bracket_right";
+      print = "print_screen";
+    };
+  };
   ghosttyTable = {
     copy = "copy_to_clipboard";
     paste = "paste_from_clipboard";
@@ -38,8 +76,7 @@ let
     }:
     let
       entries = assertUniqueKeys "ghostty" (expandActions {
-        format = "ghostty";
-        inherit modKey;
+        formatter = format { inherit modKey; };
         actions = terminal;
         table = ghosttyTable;
       });
@@ -49,6 +86,7 @@ let
 in
 {
   inherit
+    format
     mkGhosttyKeybinds
     ;
 }

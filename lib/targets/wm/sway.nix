@@ -4,7 +4,8 @@
   common,
 }:
 let
-  inherit (chords) normalizeChords formatChord;
+  inherit (chords) normalizeChords mkFormatter;
+  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
   inherit (common)
     formatCmd
     assertUniqueBy
@@ -12,6 +13,50 @@ let
     resolveModPrefix
     expandActions
     ;
+
+  format = mkFormatter {
+    name = "sway";
+    sep = "+";
+    modMap = {
+      super = "Mod4";
+      ctrl = "Ctrl";
+      alt = "Mod1";
+      shift = "Shift";
+    };
+    upperFn = true;
+    strictSpecialKeys = true;
+    keyMap = xkbMediaKeys // {
+      return = "Return";
+      enter = "Return";
+      space = "space";
+      tab = "Tab";
+      escape = "Escape";
+      backspace = "BackSpace";
+      delete = "Delete";
+      up = "Up";
+      down = "Down";
+      left = "Left";
+      right = "Right";
+      pageup = "Prior";
+      pagedown = "Next";
+      home = "Home";
+      end = "End";
+      comma = "comma";
+      period = "period";
+      slash = "slash";
+      question = "question";
+      backslash = "backslash";
+      semicolon = "semicolon";
+      apostrophe = "apostrophe";
+      grave = "grave";
+      minus = "minus";
+      equal = "equal";
+      plus = "plus";
+      bracketleft = "bracketleft";
+      bracketright = "bracketright";
+      print = "Print";
+    };
+  };
   swayTable = {
     closeWindow = "kill";
     fullscreen = "fullscreen toggle";
@@ -36,8 +81,7 @@ let
     }:
     let
       builtinEntries = expandActions {
-        format = "sway";
-        inherit modKey;
+        formatter = format { inherit modKey; };
         actions = builtins.removeAttrs wm [ "exec" ];
         table = swayTable;
       };
@@ -51,10 +95,7 @@ let
           map (
             c:
             let
-              key = formatChord {
-                format = "sway";
-                inherit modKey;
-              } c;
+              key = format { inherit modKey; } c;
             in
             {
               action = "exec:${cmdStr}";
@@ -73,6 +114,7 @@ let
 in
 {
   inherit
+    format
     mkSwayBinds
     ;
 }

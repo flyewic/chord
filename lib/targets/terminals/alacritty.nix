@@ -4,8 +4,43 @@
   common,
 }:
 let
-  inherit (chords) normalizeChords formatChord;
+  inherit (chords) normalizeChords mkFormatter;
+  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
   inherit (common) assertUniqueBy assertUniqueKeys expandActions;
+
+  format = mkFormatter {
+    name = "alacritty";
+    modMap = {
+      super = "Super";
+      ctrl = "Control";
+      alt = "Alt";
+      shift = "Shift";
+    };
+    upperAlpha = true;
+    upperFn = true;
+    strictSpecialKeys = true;
+    keyMap = literalPunctuationKeys // {
+      return = "Enter";
+      enter = "Enter";
+      space = "Space";
+      tab = "Tab";
+      escape = "Escape";
+      backspace = "Backspace";
+      delete = "Delete";
+      up = "ArrowUp";
+      down = "ArrowDown";
+      left = "ArrowLeft";
+      right = "ArrowRight";
+      pageup = "PageUp";
+      pagedown = "PageDown";
+      home = "Home";
+      end = "End";
+    };
+    join = { mods, key, ... }: {
+      inherit key;
+      mods = lib.concatStringsSep "|" mods;
+    };
+  };
   alacrittyTable = {
     copy = "Copy";
     paste = "Paste";
@@ -27,8 +62,7 @@ let
     }:
     let
       entries = assertUniqueBy (e: "${e.key.mods}|${e.key.key}") "alacritty" (expandActions {
-        format = "alacritty";
-        inherit modKey;
+        formatter = format { inherit modKey; };
         actions = terminal;
         table = alacrittyTable;
       });
@@ -46,6 +80,7 @@ let
 in
 {
   inherit
+    format
     mkAlacrittyKeybinds
     ;
 }
