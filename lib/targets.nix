@@ -600,19 +600,19 @@ let
     lib.concatStringsSep "\n" (builtinLines ++ execLines);
 
   hyprlandTable = {
-    closeWindow = "hl.dsp.killactive()";
+    closeWindow = "hl.dsp.window.close()";
     maximize = ''hl.dsp.window.fullscreen({ mode = "maximized" })'';
-    fullscreen = ''hl.dsp.window.fullscreen({ mode = "fullscreen" })'';
-    toggleFloat = "hl.dsp.window.toggle_floating()";
+    fullscreen = "hl.dsp.window.fullscreen()";
+    toggleFloat = ''hl.dsp.window.float({ action = "toggle" })'';
     quit = "hl.dsp.exit()";
-    focusLeft = ''hl.dsp.movefocus("l")'';
-    focusDown = ''hl.dsp.movefocus("d")'';
-    focusUp = ''hl.dsp.movefocus("u")'';
-    focusRight = ''hl.dsp.movefocus("r")'';
-    moveLeft = ''hl.dsp.movewindow("l")'';
-    moveDown = ''hl.dsp.movewindow("d")'';
-    moveUp = ''hl.dsp.movewindow("u")'';
-    moveRight = ''hl.dsp.movewindow("r")'';
+    focusLeft = ''hl.dsp.focus({ direction = "left" })'';
+    focusDown = ''hl.dsp.focus({ direction = "down" })'';
+    focusUp = ''hl.dsp.focus({ direction = "up" })'';
+    focusRight = ''hl.dsp.focus({ direction = "right" })'';
+    moveLeft = ''hl.dsp.window.move({ direction = "left" })'';
+    moveDown = ''hl.dsp.window.move({ direction = "down" })'';
+    moveUp = ''hl.dsp.window.move({ direction = "up" })'';
+    moveRight = ''hl.dsp.window.move({ direction = "right" })'';
   };
 
   mkHyprlandLuaBinds =
