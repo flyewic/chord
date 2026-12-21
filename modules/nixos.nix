@@ -28,9 +28,11 @@ let
       modKey = mkForward cfg.modKey;
       editor = forwardNonNull cfg.editor;
       terminal = forwardNonNull cfg.terminal;
-      wm = (forwardNonNull (builtins.removeAttrs cfg.wm [ "exec" ])) // {
-        exec = lib.mkBefore cfg.wm.exec;
-      };
+      wm =
+        (forwardNonNull (builtins.removeAttrs cfg.wm [ "exec" ]))
+        // lib.optionalAttrs (cfg.wm.exec != [ ]) {
+          exec = lib.mkBefore cfg.wm.exec;
+        };
       customTargets = lib.mapAttrs (
         _: t:
         lib.mapAttrs (_: mkForward) {
@@ -78,17 +80,15 @@ in
     })
 
     (lib.optionalAttrs hasHjem {
-      hjem.extraModules = lib.mkIf cfg.hjemIntegration.enable [
-        hjemModule
-        forwardedChordModule
-      ];
+      hjem.extraModules = lib.mkIf cfg.hjemIntegration.enable (
+        [ hjemModule ] ++ lib.optional cfg.enable forwardedChordModule
+      );
     })
 
     (lib.optionalAttrs hasHomeManager {
-      home-manager.sharedModules = lib.mkIf cfg.homeManagerIntegration.enable [
-        homeManagerModule
-        forwardedChordModule
-      ];
+      home-manager.sharedModules = lib.mkIf cfg.homeManagerIntegration.enable (
+        [ homeManagerModule ] ++ lib.optional cfg.enable forwardedChordModule
+      );
     })
   ];
 }

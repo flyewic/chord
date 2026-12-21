@@ -29,7 +29,7 @@ let
       herdr = "enter";
       ghostty = "enter";
       kitty = "enter";
-      alacritty = "Return";
+      alacritty = "Enter";
       foot = "Return";
       zellij = "Enter";
       umbriel = "Return";
@@ -46,7 +46,7 @@ let
       herdr = "enter";
       ghostty = "enter";
       kitty = "enter";
-      alacritty = "Return";
+      alacritty = "Enter";
       foot = "Return";
       zellij = "Enter";
       umbriel = "Return";
@@ -114,7 +114,7 @@ let
       herdr = "backspace";
       ghostty = "backspace";
       kitty = "backspace";
-      alacritty = "Back";
+      alacritty = "Backspace";
       foot = "BackSpace";
       zellij = "Backspace";
       umbriel = "BackSpace";
@@ -148,7 +148,7 @@ let
       herdr = "up";
       ghostty = "up";
       kitty = "up";
-      alacritty = "Up";
+      alacritty = "ArrowUp";
       foot = "Up";
       zellij = "Up";
       umbriel = "Up";
@@ -165,7 +165,7 @@ let
       herdr = "down";
       ghostty = "down";
       kitty = "down";
-      alacritty = "Down";
+      alacritty = "ArrowDown";
       foot = "Down";
       zellij = "Down";
       umbriel = "Down";
@@ -182,7 +182,7 @@ let
       herdr = "left";
       ghostty = "left";
       kitty = "left";
-      alacritty = "Left";
+      alacritty = "ArrowLeft";
       foot = "Left";
       zellij = "Left";
       umbriel = "Left";
@@ -199,7 +199,7 @@ let
       herdr = "right";
       ghostty = "right";
       kitty = "right";
-      alacritty = "Right";
+      alacritty = "ArrowRight";
       foot = "Right";
       zellij = "Right";
       umbriel = "Right";
@@ -284,7 +284,7 @@ let
       herdr = ",";
       ghostty = "comma";
       kitty = ",";
-      alacritty = "Comma";
+      alacritty = ",";
       foot = "comma";
       zellij = ",";
       umbriel = "Comma";
@@ -301,7 +301,7 @@ let
       herdr = ".";
       ghostty = "period";
       kitty = ".";
-      alacritty = "Period";
+      alacritty = ".";
       foot = "period";
       zellij = ".";
       umbriel = "Period";
@@ -318,7 +318,7 @@ let
       herdr = "/";
       ghostty = "slash";
       kitty = "/";
-      alacritty = "Slash";
+      alacritty = "/";
       foot = "slash";
       zellij = "/";
       umbriel = "Slash";
@@ -326,6 +326,23 @@ let
       hyprland = "slash";
       river = "slash";
       sway = "slash";
+    };
+    question = {
+      zed = "?";
+      vscode = "?";
+      neovim = "?";
+      helix = "?";
+      herdr = "?";
+      ghostty = "question";
+      kitty = "?";
+      alacritty = "?";
+      foot = "question";
+      zellij = "?";
+      umbriel = "Question";
+      niri = "Question";
+      hyprland = "question";
+      river = "question";
+      sway = "question";
     };
     backslash = {
       zed = "\\";
@@ -335,7 +352,7 @@ let
       herdr = "\\";
       ghostty = "backslash";
       kitty = "\\";
-      alacritty = "Backslash";
+      alacritty = "\\";
       foot = "backslash";
       zellij = "\\";
       umbriel = "Backslash";
@@ -352,7 +369,7 @@ let
       herdr = ";";
       ghostty = "semicolon";
       kitty = ";";
-      alacritty = "Semicolon";
+      alacritty = ";";
       foot = "semicolon";
       zellij = ";";
       umbriel = "Semicolon";
@@ -369,7 +386,7 @@ let
       herdr = "'";
       ghostty = "apostrophe";
       kitty = "'";
-      alacritty = "Apostrophe";
+      alacritty = "'";
       foot = "apostrophe";
       zellij = "'";
       umbriel = "Apostrophe";
@@ -386,7 +403,7 @@ let
       herdr = "`";
       ghostty = "grave_accent";
       kitty = "`";
-      alacritty = "Grave";
+      alacritty = "`";
       foot = "grave";
       zellij = "`";
       umbriel = "Grave";
@@ -399,11 +416,11 @@ let
       zed = "-";
       vscode = "-";
       neovim = "-";
-      helix = "-";
+      helix = "minus";
       herdr = "-";
       ghostty = "minus";
       kitty = "minus";
-      alacritty = "Minus";
+      alacritty = "-";
       foot = "minus";
       zellij = "-";
       umbriel = "Minus";
@@ -420,7 +437,7 @@ let
       herdr = "=";
       ghostty = "equal";
       kitty = "equal";
-      alacritty = "Equals";
+      alacritty = "=";
       foot = "equal";
       zellij = "=";
       umbriel = "Equal";
@@ -437,7 +454,7 @@ let
       herdr = "+";
       ghostty = "plus";
       kitty = "plus";
-      alacritty = "Plus";
+      alacritty = "+";
       foot = "plus";
       zellij = "+";
       umbriel = "Plus";
@@ -454,7 +471,7 @@ let
       herdr = "[";
       ghostty = "bracket_left";
       kitty = "[";
-      alacritty = "LBracket";
+      alacritty = "[";
       foot = "bracketleft";
       zellij = "[";
       umbriel = "BracketLeft";
@@ -471,7 +488,7 @@ let
       herdr = "]";
       ghostty = "bracket_right";
       kitty = "]";
-      alacritty = "RBracket";
+      alacritty = "]";
       foot = "bracketright";
       zellij = "]";
       umbriel = "BracketRight";
@@ -644,6 +661,7 @@ let
           "hyprland"
           "river"
           "neovim"
+          "helix"
           "alacritty"
           "foot"
           "zellij"
@@ -765,7 +783,8 @@ let
     chordInput:
     let
       c = if builtins.isString chordInput then parseChord chordInput else chordInput;
-      mods = lib.unique (map (formatMod { inherit format modKey; }) c.mods);
+      rawMods = if builtins.elem "mod" c.mods then builtins.filter (m: m != modKey) c.mods else c.mods;
+      mods = lib.unique (map (formatMod { inherit format modKey; }) rawMods);
       key = formatKey format c.key;
     in
     if format == "zed" || format == "herdr" || format == "helix" then
@@ -822,6 +841,11 @@ let
     chordInput:
     let
       c = if builtins.isString chordInput then parseChord chordInput else chordInput;
+      rawMods =
+        if (modMap ? mod) && builtins.elem "mod" c.mods then
+          builtins.filter (m: m != modKey) c.mods
+        else
+          c.mods;
       mods = lib.unique (
         map (
           m:
@@ -832,7 +856,7 @@ let
               resolved = if m == "mod" then modKey else m;
             in
             modMap.${resolved} or resolved
-        ) c.mods
+        ) rawMods
       );
       key =
         if keyMap ? ${c.key} then

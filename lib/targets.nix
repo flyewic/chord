@@ -14,19 +14,33 @@ let
     else
       lib.concatMapStringsSep " " escapeArg cmd;
 
-  # Assert that a list of `{ key, ... }` entries contains no duplicate formatted keys.
-  assertUniqueKeys =
-    targetName: entries:
+  # Assert that a list of entries contains no duplicate keys according to `keyFn`.
+  assertUniqueBy =
+    keyFn: targetName: entries:
     let
       step =
         seen: e:
-        if seen ? ${e.key} then
-          throw "chord: duplicate key '${e.key}' in ${targetName} target (conflicts between '${seen.${e.key}}' and '${e.action or e.key}')"
+        let
+          k = keyFn e;
+        in
+        if seen ? ${k} then
+          throw "chord: duplicate key '${k}' in ${targetName} target (conflicts between '${seen.${k}}' and '${e.action or k}')"
         else
-          seen // { ${e.key} = e.action or e.key; };
+          seen // { ${k} = e.action or k; };
       _ = lib.foldl' step { } entries;
     in
     builtins.seq _ entries;
+
+  assertUniqueKeys = assertUniqueBy (e: e.key);
+
+  # Normalize `Mod+` to resolved `modKey` so `mod+q` and `super+q` (with `modKey = "super"`)
+  # are caught as duplicates in Umbriel and Niri.
+  resolveModPrefix =
+    modKey: key:
+    let
+      resolved = if modKey == "alt" then "Alt+" else "Super+";
+    in
+    lib.replaceStrings [ "Mod+" ] [ resolved ] key;
 
   # Expand an action attrset (`{ actionName = chordOrList; }`) using a mapping table
   # (`{ actionName = targetSpec; }`) into a list of `{ key, spec, action }`.
@@ -479,12 +493,12 @@ let
       extraBindings ? [ ],
     }:
     let
-      entries = expandActions {
+      entries = assertUniqueKeys "ghostty" (expandActions {
         format = "ghostty";
         inherit modKey;
         actions = terminal;
         table = ghosttyTable;
-      };
+      });
     in
     (map (e: "${e.key}=${e.spec}") entries) ++ extraBindings;
 
@@ -555,12 +569,12 @@ let
       extraBindings ? [ ],
     }:
     let
-      entries = expandActions {
+      entries = assertUniqueBy (e: "${e.key.mods}|${e.key.key}") "alacritty" (expandActions {
         format = "alacritty";
         inherit modKey;
         actions = terminal;
         table = alacrittyTable;
-      };
+      });
     in
     (map (
       e:
@@ -591,19 +605,27 @@ let
       extraBindings ? { },
     }:
     let
-      # Foot INI maps `<action> = <chord1> <chord2>`.
-      generated = lib.filterAttrs (_: v: v != "") (
-        lib.mapAttrs' (
-          actionName: footAction:
-          let
-            chordsList = normalizeChords (terminal.${actionName} or null);
-            formatted = map (formatChord {
-              format = "foot";
-              inherit modKey;
-            }) chordsList;
-          in
-          lib.nameValuePair footAction (lib.concatStringsSep " " formatted)
-        ) footTable
+      # Foot INI maps `<action> = <chord1> <chord2>`, and rejects duplicate chords across actions.
+      _ = assertUniqueKeys "foot" (expandActions {
+        format = "foot";
+        inherit modKey;
+        actions = terminal;
+        table = footTable;
+      });
+      generated = builtins.seq _ (
+        lib.filterAttrs (_: v: v != "") (
+          lib.mapAttrs' (
+            actionName: footAction:
+            let
+              chordsList = normalizeChords (terminal.${actionName} or null);
+              formatted = map (formatChord {
+                format = "foot";
+                inherit modKey;
+              }) chordsList;
+            in
+            lib.nameValuePair footAction (lib.concatStringsSep " " formatted)
+          ) footTable
+        )
       );
     in
     generated // extraBindings;
@@ -694,12 +716,12 @@ let
       modKey ? "super",
     }:
     let
-      entries = expandActions {
+      entries = assertUniqueKeys "zellij" (expandActions {
         format = "zellij";
         inherit modKey;
         actions = terminal;
         table = zellijTable;
-      };
+      });
       lines = map (e: "bind ${builtins.toJSON e.key} { ${e.spec} }") entries;
     in
     if lines == [ ] then
@@ -833,7 +855,9 @@ let
           }) (normalizeChords item.key)
         ) (wm.exec or [ ])
       );
-      allEntries = assertUniqueKeys "umbriel" (builtinEntries ++ execEntries);
+      allEntries = assertUniqueBy (e: resolveModPrefix modKey e.key) "umbriel" (
+        builtinEntries ++ execEntries
+      );
       renderVal =
         {
           action,
@@ -969,37 +993,42 @@ let
           attrStr = if attrs == [ ] then "" else " " + lib.concatStringsSep " " attrs;
         in
         "    ${key}${attrStr} { ${action} }";
-      builtinLines = map (
-        e:
-        renderNiriLine {
-          inherit (e) key;
-          inherit (e.spec) action;
-          repeat = e.spec.repeat or null;
-        }
-      ) builtinEntries;
-      execLines = lib.concatLists (
+      execEntries = lib.concatLists (
         map (
           item:
           if item.cmd == [ ] then
             throw "chord: niri exec entry has an empty 'cmd' list"
           else
-            map (
-              c:
-              renderNiriLine {
-                key = formatChord {
-                  format = "niri";
-                  inherit modKey;
-                } c;
+            map (c: {
+              action = "exec:${lib.concatStringsSep " " item.cmd}";
+              key = formatChord {
+                format = "niri";
+                inherit modKey;
+              } c;
+              spec = {
                 action = "spawn ${lib.concatMapStringsSep " " builtins.toJSON item.cmd};";
                 desc = item.desc or null;
                 repeat = if item.repeat or false then null else false;
                 locked = item.locked or false;
-              }
-            ) (normalizeChords item.key)
+              };
+            }) (normalizeChords item.key)
         ) (wm.exec or [ ])
       );
+      allEntries = assertUniqueBy (e: resolveModPrefix modKey e.key) "niri" (
+        builtinEntries ++ execEntries
+      );
+      allLines = map (
+        e:
+        renderNiriLine {
+          inherit (e) key;
+          inherit (e.spec) action;
+          desc = e.spec.desc or null;
+          repeat = e.spec.repeat or null;
+          locked = e.spec.locked or false;
+        }
+      ) allEntries;
     in
-    lib.concatStringsSep "\n" (builtinLines ++ execLines);
+    lib.concatStringsSep "\n" allLines;
 
   hyprlandLuaTable = {
     closeWindow = {
@@ -1099,37 +1128,39 @@ let
         actions = builtins.removeAttrs wm [ "exec" ];
         table = hyprlandLuaTable;
       };
-      builtinLines = map (
-        e:
-        let
-          optStr = lib.optionalString (e.spec.repeat or false) ", { repeating = true }";
-        in
-        "hl.bind(${builtins.toJSON e.key}, ${e.spec.expr}${optStr})"
-      ) builtinEntries;
-      execLines = lib.concatLists (
+      execEntries = lib.concatLists (
         map (
           item:
           let
             cmdStr = formatCmd "hyprland" item.cmd;
           in
-          map (
-            c:
-            let
-              key = formatChord {
-                format = "hyprland";
-                inherit modKey;
-              } c;
-              opts =
-                lib.optional (item.locked or false) "locked = true"
-                ++ lib.optional (item.repeat or false) "repeating = true";
-              optStr = if opts == [ ] then "" else ", { ${lib.concatStringsSep ", " opts} }";
-            in
-            "hl.bind(${builtins.toJSON key}, hl.dsp.exec_cmd(${builtins.toJSON cmdStr})${optStr})"
-          ) (normalizeChords item.key)
+          map (c: {
+            action = "exec:${cmdStr}";
+            key = formatChord {
+              format = "hyprland";
+              inherit modKey;
+            } c;
+            spec = {
+              expr = "hl.dsp.exec_cmd(${builtins.toJSON cmdStr})";
+              locked = item.locked or false;
+              repeat = item.repeat or false;
+            };
+          }) (normalizeChords item.key)
         ) (wm.exec or [ ])
       );
+      allEntries = assertUniqueKeys "hyprlandLua" (builtinEntries ++ execEntries);
+      allLines = map (
+        e:
+        let
+          opts =
+            lib.optional (e.spec.locked or false) "locked = true"
+            ++ lib.optional (e.spec.repeat or false) "repeating = true";
+          optStr = if opts == [ ] then "" else ", { ${lib.concatStringsSep ", " opts} }";
+        in
+        "hl.bind(${builtins.toJSON e.key}, ${e.spec.expr}${optStr})"
+      ) allEntries;
     in
-    lib.concatStringsSep "\n" (builtinLines ++ execLines);
+    lib.concatStringsSep "\n" allLines;
 
   # Native Hyprland `.conf` bindings (`{ bind; bindl; binde; bindel; }`).
   hyprlandConfTable = {
@@ -1320,35 +1351,56 @@ let
       modKey ? "super",
     }:
     let
-      builtinEntries = expandActions {
+      builtinEntries = map (e: e // { mode = "normal"; }) (expandActions {
         format = "river";
         inherit modKey;
         actions = builtins.removeAttrs wm [ "exec" ];
         table = riverTable;
-      };
-      builtinLines = map (e: "riverctl map normal ${e.key.mods} ${e.key.key} ${e.spec}") builtinEntries;
-      execLines = lib.concatLists (
+      });
+      execEntries = lib.concatLists (
         map (
           item:
           let
             cmdStr = formatCmd "river" item.cmd;
-            mode = if item.locked or false then "locked" else "normal";
+            # River's `normal` and `locked` modes are mutually exclusive, so `locked = true`
+            # binds in both modes to keep media/brightness keys working while unlocked.
+            modes =
+              if item.locked or false then
+                [
+                  "normal"
+                  "locked"
+                ]
+              else
+                [ "normal" ];
             repeatFlag = lib.optionalString (item.repeat or false) "-repeat ";
           in
-          map (
-            c:
-            let
-              k = formatChord {
-                format = "river";
-                inherit modKey;
-              } c;
-            in
-            "riverctl map ${repeatFlag}${mode} ${k.mods} ${k.key} spawn ${lib.escapeShellArg cmdStr}"
-          ) (normalizeChords item.key)
+          lib.concatLists (
+            map (
+              c:
+              let
+                k = formatChord {
+                  format = "river";
+                  inherit modKey;
+                } c;
+              in
+              map (mode: {
+                action = "exec:${cmdStr}";
+                key = k;
+                inherit mode;
+                line = "riverctl map ${repeatFlag}${mode} ${k.mods} ${k.key} spawn ${lib.escapeShellArg cmdStr}";
+              }) modes
+            ) (normalizeChords item.key)
+          )
         ) (wm.exec or [ ])
       );
+      allEntries = assertUniqueBy (e: "${e.mode}:${e.key.mods}+${e.key.key}") "river" (
+        (map (
+          e: e // { line = "riverctl map normal ${e.key.mods} ${e.key.key} ${e.spec}"; }
+        ) builtinEntries)
+        ++ execEntries
+      );
     in
-    lib.concatStringsSep "\n" (builtinLines ++ execLines);
+    lib.concatStringsSep "\n" (map (e: e.line) allEntries);
 
   swayTable = {
     closeWindow = "kill";
@@ -1379,8 +1431,7 @@ let
         actions = builtins.removeAttrs wm [ "exec" ];
         table = swayTable;
       };
-      builtinLines = map (e: "bindsym ${e.key} ${e.spec}") builtinEntries;
-      execLines = lib.concatLists (
+      execEntries = lib.concatLists (
         map (
           item:
           let
@@ -1395,12 +1446,19 @@ let
                 inherit modKey;
               } c;
             in
-            "bindsym ${lockedFlag}${key} exec ${cmdStr}"
+            {
+              action = "exec:${cmdStr}";
+              inherit key;
+              line = "bindsym ${lockedFlag}${key} exec ${cmdStr}";
+            }
           ) (normalizeChords item.key)
         ) (wm.exec or [ ])
       );
+      allEntries = assertUniqueKeys "sway" (
+        (map (e: e // { line = "bindsym ${e.key} ${e.spec}"; }) builtinEntries) ++ execEntries
+      );
     in
-    lib.concatStringsSep "\n" (builtinLines ++ execLines);
+    lib.concatStringsSep "\n" (map (e: e.line) allEntries);
 
   # ---------- Splice Vars ----------
 

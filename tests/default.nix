@@ -217,6 +217,12 @@ lib.runTests {
       ghosttyBracket = formatChord { format = "ghostty"; } "alt+bracketleft";
       footCopy = formatChord { format = "foot"; } "ctrl+shift+c";
       alacrittyCopy = formatChord { format = "alacritty"; } "ctrl+shift+c";
+      alacrittyEnter = formatChord { format = "alacritty"; } "return";
+      alacrittyPlus = formatChord { format = "alacritty"; } "ctrl+plus";
+      helixMinus = formatChord { format = "helix"; } "ctrl+minus";
+      helixF2 = formatChord { format = "helix"; } "shift+f2";
+      herdrQuestion = formatChord { format = "herdr"; } "ctrl+shift+question";
+      umbrielModSuperDedup = formatChord { format = "umbriel"; } "mod+super+a";
       zellijSplit = formatChord { format = "zellij"; } "alt+n";
       umbrielMod = formatChord { format = "umbriel"; } "mod+return";
       hyprlandAltMod = formatChord {
@@ -241,6 +247,18 @@ lib.runTests {
         key = "C";
         mods = "Control|Shift";
       };
+      alacrittyEnter = {
+        key = "Enter";
+        mods = "";
+      };
+      alacrittyPlus = {
+        key = "+";
+        mods = "Control";
+      };
+      helixMinus = "C-minus";
+      helixF2 = "S-F2";
+      herdrQuestion = "ctrl-shift-?";
+      umbrielModSuperDedup = "Mod+A";
       zellijSplit = "Alt n";
       umbrielMod = "Mod+Return";
       hyprlandAltMod = "ALT + SHIFT + E";
@@ -268,6 +286,22 @@ lib.runTests {
           };
         }
       );
+      dupNiriModSuper = fails (
+        targets.mkNiriBinds {
+          wm = {
+            closeWindow = "mod+q";
+            quit = "super+q";
+          };
+        }
+      );
+      dupFoot = fails (
+        targets.mkFootKeybinds {
+          terminal = {
+            copy = "ctrl+c";
+            paste = "ctrl+c";
+          };
+        }
+      );
       emptyExec = fails (
         targets.mkUmbrielKeybinds {
           wm.exec = [
@@ -285,6 +319,8 @@ lib.runTests {
       empty = true;
       spaces = true;
       dupUmbriel = true;
+      dupNiriModSuper = true;
+      dupFoot = true;
       emptyExec = true;
     };
   };
@@ -353,7 +389,8 @@ lib.runTests {
         niriHasSpawn = lib.hasInfix ''Mod+Return hotkey-overlay-title="Open Terminal" repeat=false { spawn "foot"; }'' niri;
         hyprLuaFocusRepeats = lib.hasInfix ''hl.bind("SUPER + H", hl.dsp.focus({ direction = "left" }), { repeating = true })'' hyprLua;
         hyprConfAudioBindel = builtins.length hyprConf.bindel;
-        riverHasAudio = lib.hasInfix "riverctl map -repeat locked None XF86AudioRaiseVolume spawn" river;
+        riverHasAudioLocked = lib.hasInfix "riverctl map -repeat locked None XF86AudioRaiseVolume spawn" river;
+        riverHasAudioNormal = lib.hasInfix "riverctl map -repeat normal None XF86AudioRaiseVolume spawn" river;
         swayHasAudio = lib.hasInfix "bindsym --locked XF86AudioRaiseVolume exec noctalia msg volume-up 3" sway;
       };
     expected = {
@@ -369,7 +406,8 @@ lib.runTests {
       niriHasSpawn = true;
       hyprLuaFocusRepeats = true;
       hyprConfAudioBindel = 1;
-      riverHasAudio = true;
+      riverHasAudioLocked = true;
+      riverHasAudioNormal = true;
       swayHasAudio = true;
     };
   };
