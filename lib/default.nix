@@ -1,7 +1,7 @@
 { lib }:
 let
   chords = import ./chords.nix { inherit lib; };
-  targets = import ./targets.nix { inherit lib chords; };
+  targets = import ./targets { inherit lib chords; };
 in
 {
   inherit chords targets;
