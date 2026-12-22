@@ -1,12 +1,11 @@
 {
-  lib,
   chords,
   common,
+  ...
 }:
 let
-  inherit (chords) normalizeChords mkFormatter;
-  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
-  inherit (common) assertUniqueBy assertUniqueKeys expandActions;
+  inherit (chords) mkFormatter;
+  inherit (common) assertUniqueKeys expandActions;
 
   format = mkFormatter {
     name = "ghostty";

@@ -13,7 +13,6 @@ let
 
   hasHjem = options ? hjem && options.hjem ? extraModules;
   hasHomeManager = options ? home-manager && options.home-manager ? sharedModules;
-  hasSplice = options ? splice && options.splice ? vars;
 
   # Priority 1100 sits between `lib.mkDefault` (1000) and `lib.mkOptionDefault` (1500),
   # so NixOS-forwarded values beat shared option defaults while yielding cleanly to
@@ -64,21 +63,9 @@ in
       default = true;
       description = "Automatically inject `chord.homeManagerModules.default` and forward system `chord` settings into `home-manager.sharedModules` when Home Manager is loaded.";
     };
-
-    targets.splice.enable = lib.mkOption {
-      type = lib.types.bool;
-      default = cfg.autoEnable && hasSplice;
-      description = "Expose `config.chord.vars` as `splice.vars.chord` when `nix-splice` is loaded on NixOS.";
-    };
   };
 
   config = lib.mkMerge [
-    (lib.optionalAttrs hasSplice {
-      splice.vars.chord = lib.mkIf (cfg.enable && cfg.targets.splice.enable) (
-        lib.mapAttrs (_: lib.mkDefault) cfg.vars
-      );
-    })
-
     (lib.optionalAttrs hasHjem {
       hjem.extraModules = lib.mkIf cfg.hjemIntegration.enable (
         [ hjemModule ] ++ lib.optional cfg.enable forwardedChordModule

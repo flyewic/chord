@@ -5,12 +5,10 @@
 }:
 let
   inherit (chords) normalizeChords mkFormatter;
-  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
+  inherit (chords.keys) xkbMediaKeys;
   inherit (common)
     formatCmd
-    assertUniqueBy
     assertUniqueKeys
-    resolveModPrefix
     expandActions
     ;
 
@@ -268,9 +266,8 @@ let
     }:
     let
       toHyprParts =
-        c:
+        raw:
         let
-          raw = format { inherit modKey; } c;
           parts = lib.splitString " + " raw;
           len = builtins.length parts;
         in
@@ -291,27 +288,24 @@ let
           "binde"
         else
           "bind";
-      builtinRaw = lib.concatLists (
-        lib.mapAttrsToList (
-          actionName: chordVal:
-          if hyprlandConfTable ? ${actionName} then
+      builtinRaw =
+        map
+          (
+            e:
             let
-              spec = hyprlandConfTable.${actionName};
+              p = toHyprParts e.key;
             in
-            map (
-              c:
-              let
-                p = toHyprParts c;
-              in
-              {
-                kind = classify { repeat = spec.repeat or false; };
-                line = "${p.mods}, ${p.key}, ${spec.disp}";
-              }
-            ) (normalizeChords chordVal)
-          else
-            [ ]
-        ) (builtins.removeAttrs wm [ "exec" ])
-      );
+            {
+              inherit (e) action key;
+              kind = classify { repeat = e.spec.repeat or false; };
+              line = "${p.mods}, ${p.key}, ${e.spec.disp}";
+            }
+          )
+          (expandActions {
+            formatter = format { inherit modKey; };
+            actions = builtins.removeAttrs wm [ "exec" ];
+            table = hyprlandConfTable;
+          });
       execRaw = lib.concatLists (
         map (
           item:
@@ -321,9 +315,12 @@ let
           map (
             c:
             let
-              p = toHyprParts c;
+              key = format { inherit modKey; } c;
+              p = toHyprParts key;
             in
             {
+              action = "exec:${cmdStr}";
+              inherit key;
               kind = classify {
                 locked = item.locked or false;
                 repeat = item.repeat or false;
@@ -333,7 +330,7 @@ let
           ) (normalizeChords item.key)
         ) (wm.exec or [ ])
       );
-      all = builtinRaw ++ execRaw;
+      all = assertUniqueKeys "hyprland" (builtinRaw ++ execRaw);
       byKind = kind: map (x: x.line) (builtins.filter (x: x.kind == kind) all);
     in
     {

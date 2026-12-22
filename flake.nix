@@ -49,6 +49,37 @@
               pkgs.runCommand "chord-tests" { } "touch $out"
             else
               throw "chord test failures:\n${lib.generators.toPretty { } tests}";
+
+          formatting = pkgs.runCommand "chord-formatting" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
+            find ${self} -name '*.nix' -exec nixfmt --check {} +
+            touch $out
+          '';
+
+          statix = pkgs.runCommand "chord-statix" { nativeBuildInputs = [ pkgs.statix ]; } ''
+            statix check ${self}
+            touch $out
+          '';
+
+          deadnix = pkgs.runCommand "chord-deadnix" { nativeBuildInputs = [ pkgs.deadnix ]; } ''
+            deadnix --fail ${self}
+            touch $out
+          '';
+        }
+      );
+
+      devShells = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        {
+          default = pkgs.mkShellNoCC {
+            packages = [
+              pkgs.nixfmt-tree
+              pkgs.statix
+              pkgs.deadnix
+            ];
+          };
         }
       );
 

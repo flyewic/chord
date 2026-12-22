@@ -5,8 +5,8 @@
 }:
 let
   inherit (chords) mkFormatter;
-  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
-  inherit (common) assertUniqueKeys expandActions;
+  inherit (chords.keys) literalPunctuationKeys;
+  inherit (common) expandActions;
 
   format = mkFormatter {
     name = "vscode";

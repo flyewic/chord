@@ -5,7 +5,7 @@
 }:
 let
   inherit (chords) mkFormatter;
-  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
+  inherit (chords.keys) literalPunctuationKeys;
   inherit (common) assertUniqueKeys expandActions;
 
   format = mkFormatter {

@@ -5,8 +5,7 @@
 }:
 let
   inherit (chords) normalizeChords mkFormatter;
-  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
-  inherit (common) assertUniqueBy assertUniqueKeys expandActions;
+  inherit (common) assertUniqueKeys expandActions;
 
   format = mkFormatter {
     name = "foot";

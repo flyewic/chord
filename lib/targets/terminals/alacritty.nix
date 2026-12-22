@@ -4,9 +4,9 @@
   common,
 }:
 let
-  inherit (chords) normalizeChords mkFormatter;
-  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
-  inherit (common) assertUniqueBy assertUniqueKeys expandActions;
+  inherit (chords) mkFormatter;
+  inherit (chords.keys) literalPunctuationKeys;
+  inherit (common) assertUniqueBy expandActions;
 
   format = mkFormatter {
     name = "alacritty";

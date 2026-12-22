@@ -5,12 +5,10 @@
 }:
 let
   inherit (chords) normalizeChords mkFormatter;
-  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
+  inherit (chords.keys) xkbMediaKeys;
   inherit (common)
     formatCmd
     assertUniqueBy
-    assertUniqueKeys
-    resolveModPrefix
     expandActions
     ;
 

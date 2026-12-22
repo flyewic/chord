@@ -93,16 +93,16 @@ let
         ) rawMods
       );
       key =
-        if keyMap ? ${c.key} then
-          keyMap.${c.key}
-        else if strictSpecialKeys && isSpecialKey c.key then
-          throw "chord: key '${c.key}' is not supported by target format '${name}'"
-        else if upperFn && isFunctionKey c.key then
-          lib.toUpper c.key
-        else if upperAlpha && isAlphaNum c.key then
-          lib.toUpper c.key
-        else
-          c.key;
+        keyMap.${c.key} or (
+          if strictSpecialKeys && isSpecialKey c.key then
+            throw "chord: key '${c.key}' is not supported by target format '${name}'"
+          else if upperFn && isFunctionKey c.key then
+            lib.toUpper c.key
+          else if upperAlpha && isAlphaNum c.key then
+            lib.toUpper c.key
+          else
+            c.key
+        );
     in
     if join != null then
       join {

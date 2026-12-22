@@ -8,6 +8,7 @@
 }:
 let
   cfg = config.chord;
+  hasSplice = options ? splice && options.splice ? vars;
 
   chordOpt =
     desc:
@@ -211,6 +212,12 @@ in
       description = "User-defined app targets rendered from `chord.{editor,terminal,wm,modKey}` into `$XDG_CONFIG_HOME` or `$HOME`.";
     };
 
+    targets.splice.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = cfg.autoEnable && hasSplice;
+      description = "Expose `config.chord.vars` as `splice.vars.chord` when `nix-splice` is loaded.";
+    };
+
     vars = lib.mkOption {
       type = lib.types.attrsOf lib.types.anything;
       readOnly = true;
@@ -220,21 +227,29 @@ in
     };
   };
 
-  config = lib.optionalAttrs (options ? assertions) {
-    assertions =
-      (lib.mapAttrsToList (name: t: {
-        assertion = !cfg.enable || ((t.xdgConfigFile != null) != (t.homeFile != null));
-        message = "chord.customTargets.${name} must set exactly one of 'xdgConfigFile' or 'homeFile'.";
-      }) enabledCustom)
-      ++ [
-        {
-          assertion = !cfg.enable || builtins.length xdgPaths == builtins.length (lib.unique xdgPaths);
-          message = "chord.customTargets contains duplicate 'xdgConfigFile' destination paths.";
-        }
-        {
-          assertion = !cfg.enable || builtins.length homePaths == builtins.length (lib.unique homePaths);
-          message = "chord.customTargets contains duplicate 'homeFile' destination paths.";
-        }
-      ];
-  };
+  config = lib.mkMerge [
+    (lib.optionalAttrs (options ? assertions) {
+      assertions =
+        (lib.mapAttrsToList (name: t: {
+          assertion = !cfg.enable || ((t.xdgConfigFile != null) != (t.homeFile != null));
+          message = "chord.customTargets.${name} must set exactly one of 'xdgConfigFile' or 'homeFile'.";
+        }) enabledCustom)
+        ++ [
+          {
+            assertion = !cfg.enable || builtins.length xdgPaths == builtins.length (lib.unique xdgPaths);
+            message = "chord.customTargets contains duplicate 'xdgConfigFile' destination paths.";
+          }
+          {
+            assertion = !cfg.enable || builtins.length homePaths == builtins.length (lib.unique homePaths);
+            message = "chord.customTargets contains duplicate 'homeFile' destination paths.";
+          }
+        ];
+    })
+
+    (lib.optionalAttrs hasSplice {
+      splice.vars.chord = lib.mkIf (cfg.enable && cfg.targets.splice.enable) (
+        lib.mapAttrs (_: lib.mkDefault) cfg.vars
+      );
+    })
+  ];
 }

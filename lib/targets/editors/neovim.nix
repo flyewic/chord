@@ -5,8 +5,8 @@
 }:
 let
   inherit (chords) mkFormatter;
-  inherit (chords.keys) literalPunctuationKeys xkbMediaKeys;
-  inherit (common) assertUniqueKeys expandActions;
+  inherit (chords.keys) literalPunctuationKeys;
+  inherit (common) expandActions;
 
   format = mkFormatter {
     name = "neovim";
@@ -157,7 +157,7 @@ let
         e:
         let
           modesLua = "{ ${lib.concatMapStringsSep ", " builtins.toJSON e.spec.modes} }";
-          rhs = if e.spec ? luaRhs then e.spec.luaRhs else builtins.toJSON e.spec.rawRhs;
+          rhs = e.spec.luaRhs or (builtins.toJSON e.spec.rawRhs);
         in
         "vim.keymap.set(${modesLua}, ${builtins.toJSON e.key}, ${rhs}, { silent = true, desc = ${builtins.toJSON e.spec.desc} })";
       body = lib.concatStringsSep "\n" (map renderEntry entries);
